@@ -1,0 +1,5 @@
+# Linux 6.12 gpio-keys on SM-T700. Preserve the legacy gpio_keys.kl separately.
+key 102   HOME              WAKE
+key 114   VOLUME_DOWN
+key 115   VOLUME_UP
+key 116   POWER             WAKE

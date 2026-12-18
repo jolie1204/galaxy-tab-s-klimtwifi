@@ -110,3 +110,17 @@ The SM-T700 booted in enforcing mode, reached the boot marker and returned insta
 Button brightness was set to zero separately. The Android lights service reported black for the buttons on three awake samples and with the display asleep. The installed kernel did not expose the Samsung touch-key brightness path. Physical LED extinction remains unverified.
 
 The current conversion and direction review included Claude's recommendation to verify the board scale, sign and Android units. During boot and screen activity the fuel gauge showed discharge. After the screen went to sleep, three consecutive average readings were positive. Separate Android property queries returned discharging, unknown during transitions, and charging. Queries sample at different instants. USB presence is still unreported on this Android build, and the visual charging indicator was not verified.
+
+## 2026-12-17 · SM-T700 physical wake keys on R10
+
+This local development trial kept the current17 BOOT. Preflight checked the full 2,527,068,160-byte SYSTEM backup against device readback, the protected partitions, selected owner state and the mounted and on-disk service archives separately. The owner requested retaining the two additions and repairing policy in place. Backups, camera frames and binaries stay outside Git.
+
+The [key layout and policy checks](../klimt-wake/README.md) document the exact scope. Android selected the additional gpio-keys.kl. Physical 102 became HOME(3) and 116 remained POWER(26). Both still failed to wake. The static product overlay passed host validation but the boot log reported idmap creation failure. The live value stayed false even after the package appeared enabled on the next boot.
+
+The second stage changed only the active display-watchdog services archive after comparing independent PC and tablet backups. Seven host tests passed with the exact original. DEX disassembly confirmed the power branch target, torch exclusion and existing Home preference check. Only four instruction bytes and required integrity fields changed. Readback matched SHA-256 `956e741b9663aa5837f78056b386c988939c9a4adb6413ecceea3755537bf0ed`. BOOT, RECOVERY, OTA and selected owner state matched. The system booted Enforcing, accepted its boot marker and obtained IPv4 and IPv6 on Wi-Fi. The bridge stayed stopped.
+
+Injected POWER woke the display, a second POWER put it to sleep and HOME woke it again. PowerManager recorded the power button and wake key reasons respectively. The lock screen timed out after ten seconds. The camera independently showed lit, dark and lit panel states.
+
+The sequence passed twice, including a second start after 274 seconds of screen-off time. No physical Power or Home presses were captured during the post-repair observation window. The two cycles exercised Android input injection. Physical presses, long presses and hardware volume controls still require separate verification. GO to retain the owner-authorized local trial. HOLD wider use.
+
+With the bridge stopped, Wi-Fi later had neither IPv4 nor IPv6 while the display was off and both returned by the end of the second wake cycle. The battery gauge reported negative average current early after boot. Two later averages were positive while instantaneous readings were negative. These readings do not establish sustainable PC USB power or the cause of the network interruption. Keep unattended 24-hour operation on hold.

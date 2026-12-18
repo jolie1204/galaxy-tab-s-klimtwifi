@@ -1,0 +1,4 @@
+<resources>
+    <!-- The installed Lineage 21 policy also checks this for a short Power press. -->
+    <bool name="config_supportLongPressPowerWhenNonInteractive">true</bool>
+</resources>
