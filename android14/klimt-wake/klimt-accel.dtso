@@ -1,0 +1,17 @@
+// PC bring-up candidate for the R10 SM-T700 only. The legacy board registers
+// the BMI055 accelerometer as BMA255 on bus 3. Do not probe other addresses.
+/dts-v1/;
+/plugin/;
+
+&{/soc/i2c@12c90000} {
+    #address-cells = <1>;
+    #size-cells = <0>;
+    status = "okay";
+
+    accelerometer@18 {
+        compatible = "bosch,bma255";
+        reg = <0x18>;
+        // Vendor board orientation P4 (BOTTOM_UPPER_RIGHT).
+        mount-matrix = "-1", "0", "0", "0", "1", "0", "0", "0", "-1";
+    };
+};

@@ -37,3 +37,9 @@ USB connected, screen on and four online cores. Launch times are medians of five
 | Settings frames that missed their deadline | 77/736 (10.5%) | 69/741 (9.3%) |
 
 The idle tests began roughly 24 minutes and 2.5 minutes after boot, respectively. The short measurements showed little speed difference and do not establish what caused the available-memory difference.
+
+## 2026-12-18 PST · SM-T700 R10 display and wake
+
+* Android 14 reported a locked portrait display. After enabling automatic rotation, the orientation listener still had no samples. Manual display and input viewports switched to 2560×1600 and back. MatterBridge 0.8.0 subsequently requested portrait then landscape with Android user rotation still free. The final app viewport was 2560×1600.
+* The screen-off Synaptics path produced a pair of contacts. A one-time PC wake was followed by a separate owner-confirmed double tap using only the tablet helper. The power timestamp advanced and the bridge service stayed active. The helper is limited to this boot. Host timing checks, a reproducible ARMv7 build, on-device input mask check, and seven prior policy and key layout checks passed.
+* The [accelerometer overlay and host check](../android14/klimt-wake/README.md) passed the matching R10 tree and rejected a nonmatching input. Only bus status and the new sensor node changed in the test output. No boot or system image was installed. Driver and Android sensor delivery remain open. Local evidence is under galaxy-tab-s/evidence/2026-12-18-rotation-touch on the development PC.

@@ -40,3 +40,27 @@ The two target paths are `/system/product/usr/keylayout/gpio-keys.kl` and `/syst
 After reboot check Enforcing, completed boot, Wi-Fi, the specific KeyLayoutFile in dumpsys input, the overlay status and the live resource value. An existing static overlay already contained true while the running system reported false. A host idmap or an enabled package is insufficient. Check the physical Power and Home buttons individually from sleep and the corresponding display transitions. Verify ordinary Power also sleeps the display and volume keys remain mapped. ADB WAKEUP is only a display control test. It does not exercise the physical keys.
 
 The authorized trial retains both additions. Preserve a verified PC copy and a separate on-device backup of the active services archive. Only stage a matching replacement in the same directory while Android is offline. Verify bytes, owner, mode and SELinux context before atomic rename and again on readback. Keep BOOT, RECOVERY, OTA and SYSTEM unchanged during this step. Never apply an earlier package against the changed SYSTEM or services archive without revalidating the prerequisites. A failure to wake and a failure to boot require separate diagnosis.
+
+## Double tap during this boot · 2026-12-18
+
+On this SM-T700 the stored double_tap_to_wake preference was 1 but the framework resource was false and PowerManager reported mDoubleTapWakeEnabled=false. The Synaptics s5707 continued to deliver BTN_TOUCH contacts with Android asleep during the virtual lamp run. A PC observer first verified a pair and a successful WAKEUP. The owner then confirmed a second wake with only the on-tablet helper active. The Android wake timestamp changed and the foreground bridge stayed active.
+
+The [temporary helper](tap.c) runs as shell until stopped or rebooted. It validates the model and the exact input device, requests a kernel event mask for contact edges only, and checks power state on short tap pairs. It never injects a touch, dismisses a keyguard, holds a wake lock, records input or installs an automatic startup hook. The timing test covers an isolated touch, short pairs, long presses, rapid bounce and invalid edges. Two quick contacts anywhere can wake the display. A suspended touch controller that delivers no events cannot wake this way. Power impact, extended runtime and behavior in deep suspend are unverified.
+
+Build on the PC with the Android r28 NDK LLVM bin directory in NDK and a private output directory in OUT.
+
+```sh
+cc -std=c11 -Wall -Wextra -Werror -fsanitize=undefined test_tap.c -o "$OUT/test_tap"
+"$OUT/test_tap"
+"$NDK/armv7a-linux-androideabi34-clang" -std=gnu11 -O2 -Wall -Wextra -Werror -fPIE -pie tap.c -o "$OUT/tap"
+```
+
+On the authorized tablet the executable path is /data/local/tmp/klimt-tap-20261218. The --check flag verifies model, input device and ioctl support without entering the event loop. Before stopping, verify the process executable and PID. Reboot ends the process. A leftover binary has no restart hook.
+
+## Rotation investigation · 2026-12-18
+
+The tablet initially had user rotation locked to portrait. Enabling automatic rotation left the orientation listener enabled with no accelerometer samples or proposed rotation. Using Android's manual rotation test, both MatterBridge and the input viewport switched between 2560×1600 and 1600×2560. The final Android user orientation is free.
+
+Samsung's board-universal5420-sensor.c selects the BMA255 accelerometer at 0x18 on I²C 3, orientation P4. The R10 tree disables that bus. The live bus list lacked both that adapter and its sensor. The installed vendor library advertises the sensor and references accelerometer_sensor, enable and poll_delay. Its advertised name alone does not prove sampling.
+
+[Board candidate](klimt-accel.dtso) is PC only. Run `./check-accel.sh /private/R10.dtb` with dtc, fdtoverlay and fdtget on PATH. The test pins the base, checks bus 3 and compares the complete normalized trees. Only that bus status and the sensor node may differ. No boot image has been changed. R10 lacks CONFIG_BMC150_ACCEL. A driver, sensor power and pin checks, and an Android input path compatible with the vendor HAL are still required. The vendor driver used REL_X/Y/Z plus timestamps. Enabling Linux IIO alone cannot demonstrate Android rotation. Verify actual samples, axis signs in both landscape orientations, sleep current, resume and physical rotation before claiming support.
