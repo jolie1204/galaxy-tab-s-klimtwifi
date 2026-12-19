@@ -64,3 +64,27 @@ The tablet initially had user rotation locked to portrait. Enabling automatic ro
 Samsung's board-universal5420-sensor.c selects the BMA255 accelerometer at 0x18 on I²C 3, orientation P4. The R10 tree disables that bus. The live bus list lacked both that adapter and its sensor. The installed vendor library advertises the sensor and references accelerometer_sensor, enable and poll_delay. Its advertised name alone does not prove sampling.
 
 [Board candidate](klimt-accel.dtso) is PC only. Run `./check-accel.sh /private/R10.dtb` with dtc, fdtoverlay and fdtget on PATH. The test pins the base, checks bus 3 and compares the complete normalized trees. Only that bus status and the sensor node may differ. No boot image has been changed. R10 lacks CONFIG_BMC150_ACCEL. A driver, sensor power and pin checks, and an Android input path compatible with the vendor HAL are still required. The vendor driver used REL_X/Y/Z plus timestamps. Enabling Linux IIO alone cannot demonstrate Android rotation. Verify actual samples, axis signs in both landscape orientations, sleep current, resume and physical rotation before claiming support.
+
+### One-shot sensor diagnostic · PC only
+
+The [probe](accel/klimt_accel_probe.c) uses an existing unbound I²C client on Samsung Klimt WiFi. It requires bus 3, address 0x18, the exact board node and bosch,bma255. It skips a locked or driver-owned client. Each combined transfer sends one register index followed by a read. There are no sensor configuration writes, address scans, automatic driver aliases, timers or input events. Reading a frame can consume new-data flags. Only a successful sample produces a kernel log line.
+
+[Sample decoding](accel/sample.h) requires chip ID 0xfa, range code 3 (±2 g), and a complete six-byte burst with all three new-data bits set. A stale frame stops the attempt. Identical positions may yield identical fresh values. The signed P4 mapping follows Samsung's bma255.c and sensors_core.c. The fallback for an unexpected range or missing power is to stop and diagnose the hardware separately.
+
+To reproduce on the host, use a new private OUT directory, the prepared ARM R10 kernel build directory in KB and the NDK r28 LLVM bin directory in NDK. From this directory run
+
+```sh
+cd accel
+cc -std=c11 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all test_sample.c -o "$OUT/test_sample"
+"$OUT/test_sample"
+mkdir "$OUT/module"
+cp Makefile sample.h klimt_accel_probe.c "$OUT/module/"
+PATH="$NDK:$PATH" make -C "$KB" M="$OUT/module" ARCH=arm LLVM=1 CROSS_COMPILE=arm-linux-gnueabi- modules
+"$NDK/llvm-readelf" -p .modinfo "$OUT/module/klimt_accel_probe.ko"
+```
+
+**Device trial on hold.** The installed tree has no target client. First check the schematic and kernel pin ownership, supply voltages and enable sequence for the accelerometer and pull-ups, and the exact running kernel ABI and module policy. A matching vermagic string alone is insufficient. Any later device trial requires separate approval. Validate stationary gravity on all six faces and suspend/resume current before designing a periodic driver. Check the vendor HAL against accelerometer_sensor, enable, poll_delay in ns, REL_X/Y/Z and the timestamp pair REL_DIAL/REL_MISC before SYN_REPORT. Verify SensorService delivery and both landscape rotations in an app following system orientation.
+
+### Double tap after reboot · future work
+
+The current helper ends on reboot. First verify contact delivery in deep suspend with USB disconnected and compare overnight battery drain with and without detection. If input stops, investigate the controller's gesture wake interrupt and kernel suspend path. If contact delivery continues, design an opt-in, least-privilege system component with an off switch, a single instance and no coordinate collection. Require separate approval before installing or enabling it. Test a cold boot, locked-screen wake without unlock, missed and accidental taps, and disabling across reboot. No startup hook is included here.
