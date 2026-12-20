@@ -88,3 +88,24 @@ PATH="$NDK:$PATH" make -C "$KB" M="$OUT/module" ARCH=arm LLVM=1 CROSS_COMPILE=ar
 ### Double tap after reboot · future work
 
 The current helper ends on reboot. First verify contact delivery in deep suspend with USB disconnected and compare overnight battery drain with and without detection. If input stops, investigate the controller's gesture wake interrupt and kernel suspend path. If contact delivery continues, design an opt-in, least-privilege system component with an off switch, a single instance and no coordinate collection. Require separate approval before installing or enabling it. Test a cold boot, locked-screen wake without unlock, missed and accidental taps, and disabling across reboot. No startup hook is included here.
+
+## Physical navigation on R10 current17 · 2026-12-20
+
+The running Android input list exposed the touchscreen and gpio-keys only. Recovery previously exposed sec_touchkey. The installed gpio-keys layout already assigns scan 102 to Home. The actual Generic.kl assigns 580 to APP_SWITCH and 158 to BACK. The old sec_touchkey.kl assignment of 254 applies to a different device name. No key layout, wake policy or system image change is needed for the proposed tm2-touchkey name.
+
+The [board fragment](klimt-touchkey.dtso) targets the exact current17 DTB. Samsung board-klimt-input.c uses a dedicated GPIO I²C bus on GPD1(4/5), address 0x20 and GPX0(0) with falling edge. The current SDIO bus uses four data lines. The unused eight-bit group has no active reference. Samsung board-klimt-pmic.c supplies the MCU from LDO30 at 1.9 V. Leave the optional LDO38 LED supply unrequested. Linux still registers an LED class device, so inspect actual illumination separately and avoid LED or firmware commands. The existing image contains I2C_GPIO and KEYBOARD_TM2_TOUCHKEY.
+
+Build on a PC with the R10 dtc and fdtoverlay plus Android host fdtget. Use a fresh private output path. The checker pins both complete binary trees. GPX0 has an existing phandle but no exported label. The two overlay targets GPD1 and LDO30 had no phandles. The reviewed sorted delta adds only two handles, the IRQ pin group and the touchkey bus with its child. The base hash prevents reuse on a tree with different handles.
+
+```sh
+python3 -B check-touchkey.py /private/current17/device.dtb /private/new.dtb
+python3 -B -m unittest test_nav_events test_verify
+```
+
+**PC PASS, device HOLD.** On the PC the appended tree grew 496 bytes. Recompression used 8,149,104 of 8,161,471 bytes. The unpacked kernel, original diagnostic archive, external ramdisk and Samsung trailer with embedded payload were preserved. Three ARM replays with a valid marker, invalid marker and absent initrd tag each handed off the expected image and resolved pin, interrupt, supply and key properties. This checks boot handoff only. No physical controller was emulated.
+
+Before a device trial, confirm owner approval and the exact SM-T700, recovery, BOOT backup, current protected partitions, installed wake repair, battery, bridge stop and recovery path. Check the controller version from the panel in recovery and determine active report format. Samsung's Klimt cypress-touchkey.c uses index 1 for Recents and 2 for Back. The midas-compatible candidate expects the single-key register at zero with release bit 3. Firmware above 0x08 supports a separate dual reporting command. In dual mode 0x02 can mean a Recents release and 0x04 a Back press. Firmware version alone cannot establish the active format. If dual mode is possible and unresolved, hold this binding and use a mode-aware reader first. Avoid any controller update or mode write.
+
+Keep on-screen navigation until real presses and Android actions agree. Check system boot completion, SELinux, Wi-Fi, existing registrations, idle IRQ behavior and I²C errors. Verify the exact EventHub layout for each input device. For each short press feed a bounded numeric getevent stream from only the corresponding gpio-keys or tm2-touchkey node to `python3 -B nav_events.py HOME`, `BACK` or `APP_SWITCH`. Do not capture touchscreen data. The checker requires one complete pair with synchronization, rejects phantom and stuck keys, and performs no input injection or settings changes. Also verify the launcher, prior screen and app overview respectively. Repeat after suspend and resume. Retest Power and Home wake.
+
+The observed bottom window is Trebuchet Taskbar. The resolved framework navigation bar flag is false, Lineage force_show_navbar is 0 and enable_taskbar is unset. Trebuchet defaults to enabled on tablets. Its settings observer restarts the launcher on change. Only after all three physical actions work and the change is authorized, disable the taskbar for the current user and verify the launcher and apps in both orientations. Check that Android has not substituted a software navigation bar. Keep a working route back to the settings.
