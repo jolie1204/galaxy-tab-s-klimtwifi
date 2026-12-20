@@ -24,3 +24,16 @@ python3 -B -m unittest discover -s .. -p test_nav_events.py
 stage.sh uses a private copy of the retained gauge code with its registration delegated to board.c. R10 first-stage init loads a single module named klimt_gauge_probe and requires its read-only battery report. Gauge registration remains first. Input driver registration errors are reported separately. A new compilation path can affect the embedded source file string and GNU build ID. Compare the submitted bytes and keep the original artifact.
 
 The private trial embeds the original plain newc archive without its old gauge module, followed by a gzip newc member containing only the replacement module. The matching kernel supports concatenated archives and RD_GZIP. Preserve the original archive span, init bytes, outer ramdisk, boot support payload, wake repair and watchdog. Require PC replay, exact partition checks, owner data checks, and a device-specific backup before any installation. The host scripts here have no deployment or ADB actions.
+
+## Hide the software buttons after physical verification
+
+On this tablet Trebuchet's taskbar and the SystemUI navigation bar are separate windows. The initial taskbar covered a second problem. After all three physical actions were confirmed, setting Lineage System enable_taskbar to 0 restarted the launcher and left a visible NavigationBar0. Even with force_show_navbar set to 0 and config_showNavigationBar resolving false, both DisplayPolicy and CentralSurfacesImpl consult qemu.hw.mainkeys. The common Exynos5420 build requested the software keys with 0. The system server and platform apps have read access to this property. An empty shell getprop was misleading.
+
+The live /system/build.prop is a read-only bind from the verified Panfrost support image. Android 14 init loads /product/etc/build.prop later, allowing the device-specific 1 override. [mainkeys.py](mainkeys.py) pins the original product file and the live bound system file, adds just the one property to a new local file and refuses to overwrite an output. On the PC use a private PROPS folder containing those two originals named product.src and build.live.
+
+```sh
+KLIMT_R10_PROPS="$PROPS" python3 -B -m unittest test_mainkeys
+python3 -B mainkeys.py "$PROPS/build.live" "$PROPS/product.src" "$PROPS/product.new"
+```
+
+A device write requires separate checks for the exact installed files, wake policy, backup, recovery, owner state and physical key behavior. Preserve root ownership, 0644 and system_file context on the product file. The normalized SYSTEM hash changes. Revalidate old update and recovery packages against the actual installed baseline before any future use. Never alter the Panfrost image in place. Confirm the bottom of a real display after restart and inspect both Taskbar and NavigationBar0 windows.
