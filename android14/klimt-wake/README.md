@@ -83,11 +83,15 @@ PATH="$NDK:$PATH" make -C "$KB" M="$OUT/module" ARCH=arm LLVM=1 CROSS_COMPILE=ar
 "$NDK/llvm-readelf" -p .modinfo "$OUT/module/klimt_accel_probe.ko"
 ```
 
-**Device trial on hold.** The installed tree has no target client. First check the schematic and kernel pin ownership, supply voltages and enable sequence for the accelerometer and pull-ups, and the exact running kernel ABI and module policy. A matching vermagic string alone is insufficient. Any later device trial requires separate approval. Validate stationary gravity on all six faces and suspend/resume current before designing a periodic driver. Check the vendor HAL against accelerometer_sensor, enable, poll_delay in ns, REL_X/Y/Z and the timestamp pair REL_DIAL/REL_MISC before SYN_REPORT. Verify SensorService delivery and both landscape rotations in an app following system orientation.
+**Earlier diagnostic trial.** The then-installed tree had no target client. First check the schematic and kernel pin ownership, supply voltages and enable sequence for the accelerometer and pull-ups, and the exact running kernel ABI and module policy. A matching vermagic string alone is insufficient. Any later device trial requires separate approval. Validate stationary gravity on all six faces and suspend/resume current before designing a periodic driver. Check the vendor HAL against accelerometer_sensor, enable, poll_delay in ns, REL_X/Y/Z and the timestamp pair REL_DIAL/REL_MISC before SYN_REPORT. Verify SensorService delivery and both landscape rotations in an app following system orientation.
 
 ### Double tap after reboot · future work
 
 The current helper ends on reboot. First verify contact delivery in deep suspend with USB disconnected and compare overnight battery drain with and without detection. If input stops, investigate the controller's gesture wake interrupt and kernel suspend path. If contact delivery continues, design an opt-in, least-privilege system component with an off switch, a single instance and no coordinate collection. Require separate approval before installing or enabling it. Test a cold boot, locked-screen wake without unlock, missed and accidental taps, and disabling across reboot. No startup hook is included here.
+
+## Current SM-T700 input trial · 2026-12-20
+
+See [combined driver](inputs/README.md) and [installation results](../internal-install/README.md#2026-12-20-sm-t700-r10-physical-navigation-and-rotation). The installed driver uses the same wiring with a different compatible string and checks both formats. Recovery reported 09/03 dual mode. The subsequent Android boot reported 09/03 single mode. Preserve this distinction. The earlier accelerometer probe and single-format wiring checks below document prior stages.
 
 ## Physical navigation on R10 current17 · 2026-12-20
 
