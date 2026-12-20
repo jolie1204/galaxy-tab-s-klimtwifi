@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// SM-T700 smp20 has a single cpufreq policy shared by CPU0 and CPU1.
+#define POLICY_CPU &{/cpus/cpu@0}
+#define ZONE(N) \
+    cpu##N-thermal { \
+        polling-delay = <2000>; \
+        trips { \
+            alert##N##a: cpu-alert-0 {}; \
+            alert##N##b: cpu-alert-1 {}; \
+            alert##N##c: cpu-alert-2 {}; \
+        }; \
+        cooling-maps { \
+            map0 { trip = <&alert##N##a>; cooling-device = <POLICY_CPU 6 6>; }; \
+            map1 { trip = <&alert##N##b>; cooling-device = <POLICY_CPU 9 9>; }; \
+            map2 { trip = <&alert##N##c>; cooling-device = <POLICY_CPU 11 11>; }; \
+        }; \
+    };
+
+&{/thermal-zones} {
+    ZONE(0)
+    ZONE(1)
+    ZONE(2)
+    ZONE(3)
+};
+#undef ZONE
+#undef POLICY_CPU

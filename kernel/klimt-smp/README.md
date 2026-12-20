@@ -1,5 +1,7 @@
 # SM-T700 nav20 CPU1 diagnostic
 
+The [thermal20 follow-up](../klimt-thermal/README.md) is now installed on this tablet. The instructions below reproduce the earlier smp20 baseline.
+
 **Two cores verified on the SM-T700 on 2026-12-20. Sustained load and expansion are on hold.** See the [device log](../../android14/internal-install/README.md#2026-12-20--smp20-on-android). The SM-T700 uses the 6.12.118 R10 kernel with a forced command line. The single-CPU cap dates to the [USB ACM probe](../probe.md). On the previous physical nav20 boot Android reported CPU0 online, CPUs 0–7 present and both CPU0 and CPU1 mapped to their respective device-tree nodes. The boot core is a Cortex-A15. One short screen-off sample had 451 idle ticks over 503 ticks, unlike the zero idle ticks seen in short windows after boot. The short UI comparisons do not establish a speedup factor.
 
 ## Build and check
